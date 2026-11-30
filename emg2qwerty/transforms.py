@@ -11,6 +11,7 @@ from typing import Any, TypeVar
 import numpy as np
 import torch
 import torchaudio
+from scipy.signal import resample_poly
 
 
 TTransformIn = TypeVar("TTransformIn")
@@ -243,3 +244,20 @@ class SpecAugment:
 
         # (..., C, freq, T) -> (T, ..., C, freq)
         return x.movedim(-1, 0)
+
+
+@dataclass
+class Downsample:
+    """Lowers the sampling rate of raw EMG by an integer factor.
+
+    The signal is low-pass filtered first, so nothing above the new
+    Nyquist frequency folds back in as aliasing. Input is (T, ...).
+    """
+
+    factor: int = 1
+
+    def __call__(self, tensor: torch.Tensor) -> torch.Tensor:
+        if self.factor == 1:
+            return tensor
+        out = resample_poly(tensor.numpy(), up=1, down=self.factor, axis=0)
+        return torch.from_numpy(out.copy()).to(tensor.dtype)
