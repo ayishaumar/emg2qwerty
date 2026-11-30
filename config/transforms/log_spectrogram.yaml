@@ -13,6 +13,10 @@ temporal_jitter:
   _target_: emg2qwerty.transforms.TemporalAlignmentJitter
   max_offset: 120  # Max 60ms jitter for 2kHz EMG
 
+downsample:
+  _target_: emg2qwerty.transforms.Downsample
+  factor: 1  # 1 keeps the original 2kHz, set from the command line
+
 logspec:
   _target_: emg2qwerty.transforms.LogSpectrogram
   n_fft: 64
@@ -30,11 +34,13 @@ transforms:
     - ${to_tensor}
     - ${band_rotation}
     - ${temporal_jitter}
+    - ${downsample}
     - ${logspec}
     - ${specaug}
 
   val:
     - ${to_tensor}
+    - ${downsample}
     - ${logspec}
 
   test: ${transforms.val}
